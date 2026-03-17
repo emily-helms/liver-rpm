@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MGH Liver Health RPM Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mgh-blue: #1B5E8A;
+    --mgh-blue-light: #2E86C1;
+    --mgh-blue-pale: #EBF4FB;
+    --teal: #0D7A74;
+    --teal-light: #1ABC9C;
+    --teal-pale: #E8F8F5;
+    --green: #27AE60;
+    --green-light: #2ECC71;
+    --green-pale: #EAFAF1;
+    --yellow: #F39C12;
+    --yellow-pale: #FEF9E7;
+    --red: #E74C3C;
+    --red-pale: #FDEDEC;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --white: #FFFFFF;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 30px rgba(0,0,0,0.1), 0 4px 8px rgba(0,0,0,0.06);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== SHARED UTILITIES ===== */
+  .hidden { display: none !important; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 24px; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600; cursor: pointer; border: none;
+    transition: all 0.2s ease; letter-spacing: -0.01em;
+  }
+  .btn-primary {
+    background: var(--mgh-blue); color: white;
+    box-shadow: 0 2px 8px rgba(27,94,138,0.3);
+  }
+  .btn-primary:hover { background: #15497A; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(27,94,138,0.4); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-700); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-teal { background: var(--teal); color: white; box-shadow: 0 2px 8px rgba(13,122,116,0.3); }
+  .btn-teal:hover { background: #0A6560; transform: translateY(-1px); }
+  .btn-sm { padding: 8px 16px; font-size: 13px; border-radius: var(--radius-sm); }
+  .btn-ghost { background: transparent; color: var(--mgh-blue); border: 1.5px solid var(--mgh-blue); }
+  .btn-ghost:hover { background: var(--mgh-blue-pale); }
+  .btn-full { width: 100%; }
+
+  .card {
+    background: var(--white); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);
+  }
+  .card-p { padding: 20px; }
+
+  input[type="text"], input[type="email"], input[type="password"] {
+    width: 100%; padding: 12px 16px; border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif;
+    font-size: 15px; color: var(--gray-900); background: var(--white);
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+  }
+  input:focus { border-color: var(--mgh-blue); box-shadow: 0 0 0 3px rgba(27,94,138,0.1); }
+  input::placeholder { color: var(--gray-400); }
+
+  label { font-size: 13px; font-weight: 600; color: var(--gray-600); letter-spacing: 0.02em; text-transform: uppercase; }
+
+  /* ===== APP SHELL ===== */
+  #app { min-height: 100vh; }
+
+  /* ===== PATIENT APP ===== */
+  #patient-app { min-height: 100vh; }
+
+  /* Patient Nav */
+  .patient-nav {
+    background: var(--white); border-bottom: 1px solid var(--gray-200);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .patient-nav-inner {
+    max-width: 480px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; height: 64px;
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-logo-icon {
+    width: 36px; height: 36px; background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .nav-logo-text { font-size: 15px; font-weight: 700; color: var(--mgh-blue); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer;
+    transition: all 0.2s; border: none; background: transparent;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-tab span:first-child { font-size: 20px; line-height: 1; }
+  .nav-tab span:last-child { font-size: 10px; font-weight: 600; color: var(--gray-400); letter-spacing: 0.02em; }
+  .nav-tab.active { background: var(--mgh-blue-pale); }
+  .nav-tab.active span:last-child { color: var(--mgh-blue); }
+
+  /* Patient content */
+  .patient-content { max-width: 480px; margin: 0 auto; padding: 24px 20px 100px; }
+
+  /* ===== SCREEN: LOGIN ===== */
+  #screen-login {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 40px 20px;
+    background: linear-gradient(160deg, #EBF4FB 0%, #E8F8F5 50%, #EAFAF1 100%);
+  }
+  .login-card {
+    background: var(--white); border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg); border: 1px solid var(--gray-200);
+    padding: 40px; width: 100%; max-width: 420px;
+    animation: slideUp 0.5s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .login-logo {
+    width: 64px; height: 64px; background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; margin: 0 auto 24px; box-shadow: 0 4px 16px rgba(27,94,138,0.3);
+  }
+  .login-title {
+    font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--mgh-blue);
+    text-align: center; margin-bottom: 8px; line-height: 1.2;
+  }
+  .login-sub { font-size: 15px; color: var(--gray-500); text-align: center; margin-bottom: 32px; line-height: 1.6; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; margin-bottom: 6px; }
+  .login-footer { text-align: center; margin-top: 20px; font-size: 12px; color: var(--gray-400); }
+  .provider-link {
+    display: block; text-align: center; margin-top: 16px;
+    font-size: 14px; color: var(--teal); cursor: pointer; font-weight: 500;
+    text-decoration: none; transition: color 0.2s;
+  }
+  .provider-link:hover { color: var(--teal-light); text-decoration: underline; }
+  .login-bg-shapes { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 0; }
+  .shape {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle, rgba(27,94,138,0.06) 0%, transparent 70%);
+  }
+  .shape-1 { width: 400px; height: 400px; top: -100px; right: -100px; }
+  .shape-2 { width: 300px; height: 300px; bottom: -50px; left: -80px; background: radial-gradient(circle, rgba(13,122,116,0.06) 0%, transparent 70%); }
+
+  /* ===== SCREEN: DAILY CHECK-IN ===== */
+  .checkin-header {
+    padding: 24px 0 8px;
+  }
+  .greeting { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--gray-900); margin-bottom: 4px; }
+  .greeting-sub { font-size: 15px; color: var(--gray-500); }
+  .checkin-card {
+    background: var(--white); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);
+    padding: 20px; margin-bottom: 16px;
+  }
+  .checkin-question { font-size: 16px; font-weight: 600; color: var(--gray-900); margin-bottom: 16px; }
+  .toggle-group {
+    display: flex; gap: 12px;
+  }
+  .toggle-btn {
+    flex: 1; padding: 12px; border-radius: var(--radius-md); border: 2px solid var(--gray-200);
+    background: var(--white); cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600; color: var(--gray-600); transition: all 0.2s;
+    text-align: center;
+  }
+  .toggle-btn.active-no { border-color: var(--green); background: var(--green-pale); color: var(--green); }
+  .toggle-btn.active-yes { border-color: var(--red); background: var(--red-pale); color: var(--red); }
+  .toggle-btn.active-yes-med { border-color: var(--green); background: var(--green-pale); color: var(--green); }
+  .toggle-btn:hover { border-color: var(--mgh-blue); }
+
+  .emoji-scale {
+    display: flex; gap: 8px; justify-content: center;
+  }
+  .emoji-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 12px 4px; border-radius: var(--radius-md); border: 2px solid var(--gray-200);
+    background: var(--white); cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .emoji-btn .emoji { font-size: 24px; line-height: 1; }
+  .emoji-btn .emoji-label { font-size: 10px; font-weight: 600; color: var(--gray-400); text-align: center; line-height: 1.2; }
+  .emoji-btn.active { border-color: var(--mgh-blue); background: var(--mgh-blue-pale); }
+  .emoji-btn.active .emoji-label { color: var(--mgh-blue); }
+  .emoji-btn:hover { border-color: var(--mgh-blue-light); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+
+  .success-message {
+    background: linear-gradient(135deg, var(--green-pale), var(--teal-pale));
+    border: 1.5px solid var(--green); border-radius: var(--radius-lg);
+    padding: 20px; text-align: center; margin-top: 16px; display: none;
+  }
+  .success-message.show { display: block; animation: slideUp 0.4s ease; }
+  .success-icon { font-size: 40px; margin-bottom: 8px; }
+  .success-text { font-size: 16px; font-weight: 600; color: var(--teal); margin-bottom: 4px; }
+  .success-sub { font-size: 14px; color: var(--gray-600); }
+
+  .liver-score-bar {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 16px; margin-top: 16px; display: flex; align-items: center; gap: 16px;
+  }
+  .score-circle-sm {
+    width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: white;
+    background: conic-gradient(var(--green) 0% 72%, var(--gray-200) 72% 100%);
+    position: relative;
+  }
+  .score-circle-sm-inner {
+    width: 40px; height: 40px; border-radius: 50%; background: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: var(--green);
+    position: absolute;
+  }
+  .score-info { flex: 1; }
+  .score-label { font-size: 13px; font-weight: 600; color: var(--gray-500); margin-bottom: 2px; }
+  .score-value { font-size: 22px; font-weight: 700; color: var(--gray-900); }
+  .score-status { font-size: 13px; color: var(--green); font-weight: 500; }
+
+  /* ===== SCREEN: PROGRESS ===== */
+  .progress-hero {
+    background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: var(--radius-xl); padding: 28px; margin-bottom: 20px;
+    color: white; text-align: center; position: relative; overflow: hidden;
+  }
+  .progress-hero::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 150px; height: 150px; border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+  }
+  .progress-hero::after {
+    content: ''; position: absolute; bottom: -30px; left: -30px;
+    width: 100px; height: 100px; border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .gauge-container { position: relative; width: 160px; height: 160px; margin: 0 auto 16px; }
+  .gauge-svg { width: 160px; height: 160px; transform: rotate(-90deg); }
+  .gauge-track { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 12; stroke-linecap: round; }
+  .gauge-fill { fill: none; stroke: white; stroke-width: 12; stroke-linecap: round; stroke-dasharray: 408; stroke-dashoffset: 114; transition: stroke-dashoffset 1s ease; }
+  .gauge-center {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .gauge-score { font-size: 40px; font-weight: 700; color: white; line-height: 1; }
+  .gauge-max { font-size: 13px; color: rgba(255,255,255,0.7); }
+  .progress-headline { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 6px; }
+  .progress-sub { font-size: 14px; color: rgba(255,255,255,0.8); }
+
+  .streak-card {
+    background: linear-gradient(135deg, #FFF8E1, #FFF3CD); border: 1.5px solid #FFD54F;
+    border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .streak-flame { font-size: 40px; }
+  .streak-num { font-size: 36px; font-weight: 700; color: var(--yellow); line-height: 1; }
+  .streak-label { font-size: 13px; color: var(--gray-600); font-weight: 500; }
+
+  .milestone-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-sm); padding: 20px; margin-bottom: 16px;
+  }
+  .milestone-title { font-size: 13px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .milestone-item {
+    display: flex; align-items: flex-start; gap: 12px; padding: 12px;
+    border-radius: var(--radius-sm); margin-bottom: 8px; transition: background 0.2s;
+  }
+  .milestone-item:last-child { margin-bottom: 0; }
+  .milestone-item.active { background: var(--green-pale); }
+  .milestone-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px;
+    background: var(--gray-300);
+  }
+  .milestone-item.active .milestone-dot { background: var(--green); }
+  .milestone-text { font-size: 14px; color: var(--gray-600); line-height: 1.5; }
+  .milestone-item.active .milestone-text { color: var(--gray-900); font-weight: 500; }
+
+  /* Simple chart */
+  .chart-container { padding: 16px 0; }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--gray-700); margin-bottom: 12px; }
+  .chart-svg { width: 100%; height: 120px; }
+
+  /* Insights section */
+  .insight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .insight-card {
+    background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius-md);
+    padding: 16px; text-align: center;
+  }
+  .insight-icon { font-size: 24px; margin-bottom: 6px; }
+  .insight-value { font-size: 22px; font-weight: 700; color: var(--gray-900); }
+  .insight-label { font-size: 12px; color: var(--gray-500); font-weight: 500; margin-top: 2px; }
+
+  /* ===== SCREEN: NOTIFICATIONS ===== */
+  .notif-header { padding: 24px 0 16px; }
+  .notif-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--gray-900); margin-bottom: 4px; }
+  .notif-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+    display: flex; gap: 14px; align-items: flex-start; transition: transform 0.2s;
+    animation: slideUp 0.3s ease;
+  }
+  .notif-card:hover { transform: translateX(4px); }
+  .notif-card.blue { border-left: 4px solid var(--mgh-blue); }
+  .notif-card.green { border-left: 4px solid var(--green); }
+  .notif-card.teal { border-left: 4px solid var(--teal); }
+  .notif-icon-wrap { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+  .notif-text { font-size: 15px; color: var(--gray-800); line-height: 1.5; font-weight: 500; flex: 1; }
+  .notif-time { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+
+  /* ===== SCREEN: SETTINGS ===== */
+  .settings-header { padding: 24px 0 16px; }
+  .settings-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--gray-900); margin-bottom: 4px; }
+  .settings-section { margin-bottom: 24px; }
+  .settings-section-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--gray-400); margin-bottom: 8px; padding: 0 4px;
+  }
+  .settings-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    overflow: hidden;
+  }
+  .settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--gray-100);
+    cursor: pointer; transition: background 0.15s;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row:hover { background: var(--gray-50); }
+  .settings-row-left { display: flex; align-items: center; gap: 12px; }
+  .settings-row-icon { font-size: 20px; width: 24px; text-align: center; }
+  .settings-row-label { font-size: 15px; color: var(--gray-900); font-weight: 500; }
+  .settings-row-sub { font-size: 13px; color: var(--gray-500); margin-top: 1px; }
+
+  /* Toggle switch */
+  .toggle-switch { position: relative; width: 44px; height: 24px; cursor: pointer; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--gray-300); border-radius: 12px;
+    transition: 0.3s;
+  }
+  .toggle-slider:before {
+    content: ''; position: absolute; width: 18px; height: 18px;
+    border-radius: 50%; background: white; left: 3px; top: 3px;
+    transition: 0.3s; box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--mgh-blue); }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+  .time-pills { display: flex; gap: 8px; }
+  .time-pill {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    border: 1.5px solid var(--gray-200); background: var(--white); cursor: pointer;
+    transition: all 0.2s; color: var(--gray-600);
+  }
+  .time-pill.active { border-color: var(--mgh-blue); background: var(--mgh-blue-pale); color: var(--mgh-blue); }
+
+  .settings-avatar {
+    width: 64px; height: 64px; background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 26px; margin: 0 auto 12px;
+  }
+  .settings-name { font-size: 18px; font-weight: 700; text-align: center; color: var(--gray-900); }
+  .settings-id { font-size: 13px; color: var(--gray-400); text-align: center; margin-top: 2px; }
+
+  .btn-logout {
+    width: 100%; padding: 14px; border-radius: var(--radius-md); border: 1.5px solid var(--red);
+    background: white; color: var(--red); font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-logout:hover { background: var(--red-pale); }
+
+  /* ===== PROVIDER APP ===== */
+  #provider-app {
+    min-height: 100vh; display: flex; background: var(--gray-50);
+  }
+
+  /* Provider Sidebar */
+  .provider-sidebar {
+    width: 240px; background: var(--white); border-right: 1px solid var(--gray-200);
+    display: flex; flex-direction: column; padding: 0; flex-shrink: 0;
+    min-height: 100vh; box-shadow: var(--shadow-sm);
+  }
+  .sidebar-logo {
+    padding: 24px 20px; border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .sidebar-logo-icon {
+    width: 42px; height: 42px; background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .sidebar-logo-text { font-size: 13px; font-weight: 700; color: var(--mgh-blue); line-height: 1.3; }
+  .sidebar-nav { flex: 1; padding: 12px 0; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+    cursor: pointer; transition: all 0.15s; border-radius: 0;
+    font-size: 14px; font-weight: 500; color: var(--gray-600); border: none;
+    background: transparent; font-family: 'DM Sans', sans-serif; width: 100%; text-align: left;
+  }
+  .sidebar-item:hover { background: var(--gray-50); color: var(--gray-900); }
+  .sidebar-item.active { background: var(--mgh-blue-pale); color: var(--mgh-blue); font-weight: 600; }
+  .sidebar-item .item-icon { font-size: 18px; width: 22px; text-align: center; }
+  .sidebar-badge {
+    margin-left: auto; background: var(--red); color: white;
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px;
+  }
+  .sidebar-footer {
+    padding: 16px 20px; border-top: 1px solid var(--gray-100);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-avatar {
+    width: 36px; height: 36px; background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .sidebar-user-role { font-size: 11px; color: var(--gray-400); }
+
+  /* Provider main */
+  .provider-main { flex: 1; overflow-y: auto; }
+  .provider-header {
+    background: var(--white); border-bottom: 1px solid var(--gray-200);
+    padding: 20px 32px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .provider-header-title { font-size: 22px; font-weight: 700; color: var(--gray-900); }
+  .provider-header-sub { font-size: 14px; color: var(--gray-500); margin-top: 1px; }
+  .provider-content { padding: 28px 32px; }
+
+  /* Provider Login */
+  #pscreen-login {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #EBF4FB 0%, #E8F8F5 100%);
+    padding: 40px 20px;
+  }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 20px; box-shadow: var(--shadow-sm);
+  }
+  .stat-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray-400); margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 700; color: var(--gray-900); line-height: 1; }
+  .stat-change { font-size: 13px; margin-top: 4px; font-weight: 500; }
+  .stat-change.up { color: var(--green); }
+  .stat-change.neutral { color: var(--gray-500); }
+
+  /* Patient table */
+  .table-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; gap: 12px;
+  }
+  .search-input-wrap { position: relative; flex: 1; max-width: 300px; }
+  .search-input-wrap input { padding-left: 38px; }
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 16px; color: var(--gray-400); pointer-events: none;
+  }
+  .filter-btns { display: flex; gap: 8px; }
+  .filter-pill {
+    padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    border: 1.5px solid var(--gray-200); background: var(--white); cursor: pointer;
+    transition: all 0.2s; color: var(--gray-600); font-family: 'DM Sans', sans-serif;
+  }
+  .filter-pill.active { border-color: var(--mgh-blue); background: var(--mgh-blue-pale); color: var(--mgh-blue); }
+  .filter-pill:hover { border-color: var(--mgh-blue-light); }
+
+  .patients-table-wrap {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray-500);
+    background: var(--gray-50); border-bottom: 1px solid var(--gray-200);
+  }
+  tbody tr { border-bottom: 1px solid var(--gray-100); transition: background 0.15s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--mgh-blue-pale); }
+  td { padding: 14px 16px; font-size: 14px; color: var(--gray-800); vertical-align: middle; }
+  .patient-name-cell { display: flex; align-items: center; gap: 10px; }
+  .patient-avatar-sm {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: white;
+  }
+  .score-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 48px; height: 28px; border-radius: 6px;
+    font-size: 14px; font-weight: 700;
+  }
+  .score-high { background: var(--green-pale); color: var(--green); }
+  .score-mid { background: var(--yellow-pale); color: var(--yellow); }
+  .score-low { background: var(--red-pale); color: var(--red); }
+  .status-dot {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+  }
+  .status-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .status-active { background: var(--green-pale); color: var(--green); }
+  .status-active::before { background: var(--green); }
+  .status-low { background: var(--yellow-pale); color: var(--yellow); }
+  .status-low::before { background: var(--yellow); }
+  .status-inactive { background: var(--red-pale); color: var(--red); }
+  .status-inactive::before { background: var(--red); }
+
+  /* Provider patient detail */
+  .detail-header-card {
+    background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: var(--radius-xl); padding: 24px; margin-bottom: 20px; color: white;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .detail-avatar {
+    width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+    flex-shrink: 0; border: 3px solid rgba(255,255,255,0.3);
+  }
+  .detail-name { font-family: 'DM Serif Display', serif; font-size: 24px; margin-bottom: 4px; }
+  .detail-meta { font-size: 14px; color: rgba(255,255,255,0.8); }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 14px; color: var(--mgh-blue); font-weight: 600; margin-bottom: 20px;
+    background: none; border: none; font-family: 'DM Sans', sans-serif; padding: 0;
+  }
+  .back-btn:hover { color: var(--teal); }
+  .metrics-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 16px; text-align: center; box-shadow: var(--shadow-sm);
+  }
+  .metric-val { font-size: 28px; font-weight: 700; color: var(--gray-900); }
+  .metric-label { font-size: 12px; color: var(--gray-500); font-weight: 500; margin-top: 2px; }
+
+  .provider-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .pcard {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 20px; box-shadow: var(--shadow-sm);
+  }
+  .pcard-title { font-size: 14px; font-weight: 700; color: var(--gray-700); margin-bottom: 14px; }
+  .response-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+  .response-row:last-child { border-bottom: none; }
+  .response-q { font-size: 13px; color: var(--gray-600); }
+  .response-a { font-size: 13px; font-weight: 600; }
+  .response-good { color: var(--green); }
+  .response-bad { color: var(--red); }
+
+  .message-area { margin-top: 12px; }
+  .message-box {
+    width: 100%; padding: 12px 16px; border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; resize: none; outline: none; color: var(--gray-900);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    min-height: 80px;
+  }
+  .message-box:focus { border-color: var(--mgh-blue); box-shadow: 0 0 0 3px rgba(27,94,138,0.1); }
+
+  /* Alerts */
+  .alert-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+    display: flex; align-items: flex-start; gap: 14px; transition: transform 0.2s;
+  }
+  .alert-card:hover { transform: translateX(3px); }
+  .alert-card.high { border-left: 4px solid var(--red); }
+  .alert-card.medium { border-left: 4px solid var(--yellow); }
+  .alert-card.info { border-left: 4px solid var(--mgh-blue); }
+  .alert-priority {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 3px 8px; border-radius: 4px; margin-bottom: 6px; display: inline-block;
+  }
+  .priority-high { background: var(--red-pale); color: var(--red); }
+  .priority-medium { background: var(--yellow-pale); color: var(--yellow); }
+  .priority-info { background: var(--mgh-blue-pale); color: var(--mgh-blue); }
+  .alert-title { font-size: 15px; font-weight: 600; color: var(--gray-900); margin-bottom: 4px; }
+  .alert-time { font-size: 12px; color: var(--gray-400); }
+  .alert-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+  /* Analytics */
+  .analytics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .big-chart-card {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-200);
+    padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow-sm);
+  }
+  .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .chart-title-main { font-size: 16px; font-weight: 700; color: var(--gray-900); }
+  .chart-period { font-size: 12px; color: var(--gray-400); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .provider-sidebar { display: none; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .metrics-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .provider-two-col { grid-template-columns: 1fr; }
+    .analytics-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Provider personal check-in banner */
+  .provider-checkin-banner {
+    background: linear-gradient(135deg, #EBF4FB, #E8F8F5);
+    border: 1.5px solid #A8D5F5; border-radius: var(--radius-lg);
+    margin-bottom: 20px; overflow: hidden;
+    box-shadow: 0 2px 10px rgba(27,94,138,0.1);
+  }
+  .provider-checkin-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; cursor: pointer; user-select: none;
+  }
+  .provider-checkin-header:hover { background: rgba(255,255,255,0.4); }
+  .provider-checkin-avatar {
+    width: 40px; height: 40px; background: linear-gradient(135deg, var(--mgh-blue), var(--teal));
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .provider-checkin-title { font-size: 15px; font-weight: 700; color: var(--mgh-blue); }
+  .provider-checkin-sub { font-size: 12px; color: var(--gray-500); margin-top: 1px; }
+  .provider-checkin-chevron { font-size: 12px; color: var(--gray-400); transition: transform 0.25s; }
+  .provider-checkin-chevron.collapsed { transform: rotate(-90deg); }
+  .provider-checkin-body { padding: 0 20px 18px; border-top: 1px solid rgba(168,213,245,0.5); }
+  .provider-checkin-note {
+    font-size: 14px; color: var(--gray-700); line-height: 1.7; font-style: italic;
+    background: rgba(255,255,255,0.7); border-radius: var(--radius-md);
+    padding: 14px 16px; margin-top: 14px; border-left: 3px solid var(--mgh-blue);
+  }
+  .provider-checkin-meta { margin-top: 10px; font-size: 13px; }
+  .provider-checkin-banner.read { opacity: 0.7; }
+  .provider-checkin-banner.read .provider-checkin-title::after { content: ' · Read ✓'; font-weight: 400; color: var(--green); font-size: 12px; }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .screen-fade { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ==============================
+       PATIENT APP
+  =============================== -->
+  <div id="patient-app">
+
+    <!-- LOGIN SCREEN -->
+    <div id="screen-login">
+      <div class="login-bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+      </div>
+      <div class="login-card" style="position:relative;z-index:1">
+        <div class="login-logo">🫀</div>
+        <h1 class="login-title">MGH Liver Health<br>Check-In Tool</h1>
+        <p class="login-sub">Stay connected with your care team.<br>Track your healing daily.</p>
+        <div class="form-group">
+          <label for="patient-id">Patient ID</label>
+          <input type="text" id="patient-id" placeholder="Enter your Patient ID (e.g. MGH-12345)" value="MGH-48291">
+        </div>
+        <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="patientLogin()">Continue →</button>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-100)">
+          <button class="btn btn-ghost btn-full" onclick="showProviderLogin()" style="font-size:14px;border-color:var(--teal);color:var(--teal);">🏥 I'm a provider → Go to Provider Dashboard</button>
+        </div>
+        <p class="login-footer">🔒 Prescribed by MGH – Secure and private.</p>
+      </div>
+    </div>
+
+    <!-- PATIENT NAV + SCREENS (hidden until login) -->
+    <div id="patient-main" class="hidden">
+      <nav class="patient-nav">
+        <div class="patient-nav-inner">
+          <div class="nav-logo">
+            <div class="nav-logo-icon">🫀</div>
+            <span class="nav-logo-text">Liver Health</span>
+          </div>
+          <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('checkin',this)">
+              <span>📅</span><span>Check-in</span>
+            </button>
+            <button class="nav-tab" onclick="switchTab('progress',this)">
+              <span>💚</span><span>Progress</span>
+            </button>
+            <button class="nav-tab" onclick="switchTab('notifications',this)">
+              <span>🔔</span><span>Alerts</span>
+            </button>
+            <button class="nav-tab" onclick="switchTab('settings',this)">
+              <span>⚙️</span><span>Settings</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Daily Check-In -->
+      <div id="tab-checkin" class="patient-content screen-fade">
+        <div class="checkin-header">
+          <div class="greeting">Good morning, Sarah 👋</div>
+          <div class="greeting-sub">Tuesday, March 18 · Day 12 of your journey</div>
+        </div>
+
+        <!-- Provider Personal Check-In Banner -->
+        <div class="provider-checkin-banner" id="provider-checkin-banner">
+          <div class="provider-checkin-header" onclick="toggleProviderCheckin()">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="provider-checkin-avatar">👨‍⚕️</div>
+              <div>
+                <div class="provider-checkin-title">Message from Dr. Zhang</div>
+                <div class="provider-checkin-sub">Your care provider checked in on you today</div>
+              </div>
+            </div>
+            <span class="provider-checkin-chevron" id="provider-chevron">▼</span>
+          </div>
+          <div class="provider-checkin-body" id="provider-checkin-body">
+            <div class="provider-checkin-note">
+              "Hi Sarah — I reviewed your check-ins from this week and I'm genuinely impressed by your consistency. Your liver score has improved significantly since we started. Keep doing exactly what you're doing. I'll see you at your appointment on March 29. Feel free to reach out if anything feels off."
+            </div>
+            <div class="provider-checkin-meta">
+              <div class="provider-checkin-sig">
+                <span style="font-weight:700;color:var(--mgh-blue)">Dr. Wei Zhang</span>
+                <span style="color:var(--gray-400)"> · Hepatology, MGH · Today 7:42 AM</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;">
+              <button class="btn btn-primary btn-sm" style="flex:1" onclick="markProviderRead()">✓ Got it, thank you!</button>
+              <button class="btn btn-ghost btn-sm" style="flex:1">💬 Send a reply</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Q1: Energy -->
+        <div class="checkin-card">
+          <div class="checkin-question">How's your energy level today?</div>
+          <div class="emoji-scale">
+            <button class="emoji-btn" onclick="setEnergy(1,this)">
+              <span class="emoji">🥱</span><span class="emoji-label">Very Low</span>
+            </button>
+            <button class="emoji-btn" onclick="setEnergy(2,this)">
+              <span class="emoji">😐</span><span class="emoji-label">Low</span>
+            </button>
+            <button class="emoji-btn active" onclick="setEnergy(3,this)">
+              <span class="emoji">🙂</span><span class="emoji-label">Okay</span>
+            </button>
+            <button class="emoji-btn" onclick="setEnergy(4,this)">
+              <span class="emoji">😃</span><span class="emoji-label">Good</span>
+            </button>
+            <button class="emoji-btn" onclick="setEnergy(5,this)">
+              <span class="emoji">🤩</span><span class="emoji-label">Great</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Q2: Meds -->
+        <div class="checkin-card">
+          <div class="checkin-question">Did you take your medications?</div>
+          <div class="toggle-group">
+            <button class="toggle-btn active-yes-med" id="med-yes" onclick="setToggle('med','yes')">✅ Yes</button>
+            <button class="toggle-btn" id="med-no" onclick="setToggle('med','no')">❌ No</button>
+          </div>
+        </div>
+
+        <!-- Q3: Alcohol -->
+        <div class="checkin-card">
+          <div class="checkin-question">Did you drink alcohol today?</div>
+          <div class="toggle-group">
+            <button class="toggle-btn active-no" id="alc-no" onclick="setToggle('alcohol','no')">✅ No</button>
+            <button class="toggle-btn" id="alc-yes" onclick="setToggle('alcohol','yes')">❌ Yes</button>
+          </div>
+        </div>
+
+        <button class="btn btn-teal btn-full" style="margin-top:4px" onclick="submitCheckin()">Save today's check-in ✅</button>
+
+        <div class="success-message" id="success-msg">
+          <div class="success-icon">🌿</div>
+          <div class="success-text">Nice work, Sarah!</div>
+          <div class="success-sub">Every day alcohol-free helps your liver heal. You're doing great — your care team is proud of you.</div>
+        </div>
+
+        <!-- Liver Score bar -->
+        <div class="liver-score-bar">
+          <div class="score-circle-sm" id="score-ring">
+            <div class="score-circle-sm-inner">72</div>
+          </div>
+          <div class="score-info">
+            <div class="score-label">Your Liver Score</div>
+            <div class="score-value">72 / 100</div>
+            <div class="score-status">↑ Healing steadily</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div id="tab-progress" class="patient-content screen-fade hidden">
+        <div class="progress-hero">
+          <div class="gauge-container">
+            <svg class="gauge-svg" viewBox="0 0 160 160">
+              <circle class="gauge-track" cx="80" cy="80" r="65"/>
+              <circle class="gauge-fill" cx="80" cy="80" r="65" style="stroke-dashoffset:114"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-score">72</div>
+              <div class="gauge-max">/100</div>
+            </div>
+          </div>
+          <div class="progress-headline">Your liver is healing steadily. 💪</div>
+          <div class="progress-sub">Keep up the daily check-ins — consistency is key to recovery.</div>
+        </div>
+
+        <!-- Streak -->
+        <div class="streak-card">
+          <div class="streak-flame">🔥</div>
+          <div>
+            <div class="streak-num">12</div>
+            <div class="streak-label">alcohol-free days 🎉</div>
+          </div>
+        </div>
+
+        <!-- Insights -->
+        <div class="insight-grid">
+          <div class="insight-card">
+            <div class="insight-icon">⚡</div>
+            <div class="insight-value">3.4</div>
+            <div class="insight-label">Avg energy (7 days)</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">💊</div>
+            <div class="insight-value">91%</div>
+            <div class="insight-label">Med compliance</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">📅</div>
+            <div class="insight-value">11/12</div>
+            <div class="insight-label">Check-ins completed</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">📈</div>
+            <div class="insight-value">+18</div>
+            <div class="insight-label">Score gain (30 days)</div>
+          </div>
+        </div>
+
+        <!-- Trend chart -->
+        <div class="milestone-card">
+          <div class="milestone-title">📊 Liver Score Over Time</div>
+          <div class="chart-container">
+            <svg class="chart-svg" viewBox="0 0 400 100" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#27AE60" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#27AE60" stop-opacity="0.02"/>
+                </linearGradient>
+              </defs>
+              <path d="M 0 80 C 40 76, 60 72, 80 68 C 100 64, 120 60, 140 56 C 160 52, 180 50, 200 44 C 220 38, 240 36, 260 32 C 280 28, 300 26, 320 24 C 340 22, 370 18, 400 16 L 400 100 L 0 100 Z" fill="url(#chartGrad)"/>
+              <path d="M 0 80 C 40 76, 60 72, 80 68 C 100 64, 120 60, 140 56 C 160 52, 180 50, 200 44 C 220 38, 240 36, 260 32 C 280 28, 300 26, 320 24 C 340 22, 370 18, 400 16" fill="none" stroke="#27AE60" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="0" cy="80" r="4" fill="#27AE60"/>
+              <circle cx="80" cy="68" r="4" fill="#27AE60"/>
+              <circle cx="160" cy="56" r="4" fill="#27AE60"/>
+              <circle cx="240" cy="36" r="4" fill="#27AE60"/>
+              <circle cx="320" cy="24" r="4" fill="#27AE60"/>
+              <circle cx="400" cy="16" r="5" fill="#27AE60" stroke="white" stroke-width="2"/>
+              <text x="2" y="95" fill="#9CA3AF" font-size="9" font-family="DM Sans">Mar 5</text>
+              <text x="152" y="95" fill="#9CA3AF" font-size="9" font-family="DM Sans">Mar 11</text>
+              <text x="310" y="95" fill="#9CA3AF" font-size="9" font-family="DM Sans">Mar 17</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Milestones -->
+        <div class="milestone-card">
+          <div class="milestone-title">🌱 Your healing milestones</div>
+          <div class="milestone-item active">
+            <div class="milestone-dot"></div>
+            <div class="milestone-text"><strong>Day 3:</strong> Your liver is already producing new cells. Inflammation begins to reduce.</div>
+          </div>
+          <div class="milestone-item active">
+            <div class="milestone-dot"></div>
+            <div class="milestone-text"><strong>Day 7:</strong> Energy levels typically begin to improve. Sleep quality often gets better.</div>
+          </div>
+          <div class="milestone-item active">
+            <div class="milestone-dot"></div>
+            <div class="milestone-text"><strong>Day 12:</strong> Most patients notice clearer thinking and reduced fatigue this week. <em>You're here! 🎉</em></div>
+          </div>
+          <div class="milestone-item">
+            <div class="milestone-dot"></div>
+            <div class="milestone-text"><strong>Day 14:</strong> Most patients report significantly better sleep and reduced discomfort.</div>
+          </div>
+          <div class="milestone-item">
+            <div class="milestone-dot"></div>
+            <div class="milestone-text"><strong>Day 30:</strong> Your liver has regenerated approximately 15% of damaged tissue.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notifications -->
+      <div id="tab-notifications" class="patient-content screen-fade hidden">
+        <div class="notif-header">
+          <div class="notif-title">Your Updates 🔔</div>
+          <div style="font-size:14px;color:var(--gray-500)">Messages from your care journey</div>
+        </div>
+
+        <div class="notif-card green">
+          <div class="notif-icon-wrap">🏆</div>
+          <div>
+            <div class="notif-text">You're in the top 20% of recovery progress this month! Your consistency is exceptional.</div>
+            <div class="notif-time">Today · 8:02 AM</div>
+          </div>
+        </div>
+        <div class="notif-card blue">
+          <div class="notif-icon-wrap">👩‍⚕️</div>
+          <div>
+            <div class="notif-text">Keep up the incredible progress — your MGH care team is proud of you, Sarah. Your next visit is in 12 days.</div>
+            <div class="notif-time">Yesterday · 3:15 PM</div>
+          </div>
+        </div>
+        <div class="notif-card teal">
+          <div class="notif-icon-wrap">📅</div>
+          <div>
+            <div class="notif-text">At this rate, your liver could normalize by late April. You're ahead of the typical recovery timeline.</div>
+            <div class="notif-time">Mar 15 · 10:00 AM</div>
+          </div>
+        </div>
+        <div class="notif-card green">
+          <div class="notif-icon-wrap">🔥</div>
+          <div>
+            <div class="notif-text">10-day alcohol-free streak reached! That's a major milestone — your liver is thanking you.</div>
+            <div class="notif-time">Mar 13 · 9:00 AM</div>
+          </div>
+        </div>
+        <div class="notif-card blue">
+          <div class="notif-icon-wrap">💊</div>
+          <div>
+            <div class="notif-text">Reminder: Your evening medications should be taken before 9 PM for best results. You've been great at this!</div>
+            <div class="notif-time">Mar 12 · 7:30 PM</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div id="tab-settings" class="patient-content screen-fade hidden">
+        <div class="settings-header">
+          <div class="settings-title">Settings ⚙️</div>
+        </div>
+        <div style="text-align:center;margin-bottom:24px;">
+          <div class="settings-avatar">👩</div>
+          <div class="settings-name">Sarah M.</div>
+          <div class="settings-id">Patient ID: MGH-48291</div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Reminder Time</div>
+          <div class="settings-card card-p">
+            <div style="margin-bottom:8px;font-size:14px;color:var(--gray-600)">When would you like your daily check-in reminder?</div>
+            <div class="time-pills">
+              <div class="time-pill active" onclick="setPill(this)">🌅 Morning</div>
+              <div class="time-pill" onclick="setPill(this)">☀️ Afternoon</div>
+              <div class="time-pill" onclick="setPill(this)">🌙 Evening</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Notifications</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <span class="settings-row-icon">💬</span>
+                <div>
+                  <div class="settings-row-label">Motivational messages</div>
+                  <div class="settings-row-sub">Daily encouragement from your care team</div>
+                </div>
+              </div>
+              <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <span class="settings-row-icon">📊</span>
+                <div>
+                  <div class="settings-row-label">Weekly progress reports</div>
+                  <div class="settings-row-sub">Summary of your weekly healing progress</div>
+                </div>
+              </div>
+              <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <span class="settings-row-icon">🔔</span>
+                <div>
+                  <div class="settings-row-label">Browser reminders</div>
+                  <div class="settings-row-sub">Push notifications for daily check-ins</div>
+                </div>
+              </div>
+              <label class="toggle-switch"><input type="checkbox" onchange="requestNotifPermission(this)"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Privacy</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <span class="settings-row-icon">🔒</span>
+                <div>
+                  <div class="settings-row-label">Data visibility</div>
+                  <div class="settings-row-sub">Visible only to your MGH care team</div>
+                </div>
+              </div>
+              <span style="font-size:18px;color:var(--green)">✓</span>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <span class="settings-row-icon">📋</span>
+                <div>
+                  <div class="settings-row-label">HIPAA compliant</div>
+                  <div class="settings-row-sub">All data encrypted and secure</div>
+                </div>
+              </div>
+              <span style="font-size:18px;color:var(--green)">✓</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-logout" onclick="logout()">↩ Sign out</button>
+        <button onclick="showProviderLogin()" style="width:100%;margin-top:10px;padding:12px;border-radius:var(--radius-md);border:1.5px solid var(--gray-200);background:white;color:var(--gray-500);font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;" onmouseover="this.style.background='var(--gray-50)'" onmouseout="this.style.background='white'">🏥 Switch to Provider Portal</button>
+        <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--gray-400)">MGH Liver Health RPM Tool · v2.4</div>
+      </div>
+    </div>
+  </div><!-- /patient-app -->
+
+
+  <!-- ==============================
+       PROVIDER APP
+  =============================== -->
+  <div id="provider-app" class="hidden">
+
+    <!-- PROVIDER LOGIN -->
+    <div id="pscreen-login" style="width:100%">
+      <div class="login-card" style="position:relative;z-index:1">
+        <div class="login-logo">🏥</div>
+        <h1 class="login-title" style="color:var(--mgh-blue)">MGH Liver Health<br>Provider Portal</h1>
+        <p class="login-sub">Monitor your patients' liver recovery and engagement in real time.</p>
+        <div class="form-group">
+          <label for="provider-email">Provider Email</label>
+          <input type="email" id="provider-email" placeholder="doctor@mgh.harvard.edu" value="dr.zhang@mgh.harvard.edu">
+        </div>
+        <div class="form-group">
+          <label for="provider-pass">Password</label>
+          <input type="password" id="provider-pass" placeholder="••••••••" value="••••••••">
+        </div>
+        <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="providerLogin()">Sign In →</button>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-100)">
+          <button class="btn btn-ghost btn-full" onclick="showPatientLogin()" style="font-size:14px;">← Back to Patient Login</button>
+        </div>
+        <p class="login-footer">🔒 MGH Internal Use Only – HIPAA Compliant.</p>
+      </div>
+    </div>
+
+    <!-- PROVIDER DASHBOARD -->
+    <div id="provider-main" class="hidden" style="display:flex;width:100%;min-height:100vh">
+      <!-- Sidebar -->
+      <nav class="provider-sidebar">
+        <div class="sidebar-logo">
+          <div class="sidebar-logo-icon">🏥</div>
+          <div class="sidebar-logo-text">MGH Liver Health<br>Provider Portal</div>
+        </div>
+        <div class="sidebar-nav">
+          <button class="sidebar-item active" onclick="switchProviderTab('patients',this)">
+            <span class="item-icon">👥</span> Patients
+          </button>
+          <button class="sidebar-item" onclick="switchProviderTab('detail',this)" id="sidebar-detail" style="display:none">
+            <span class="item-icon">👤</span> Patient Detail
+          </button>
+          <button class="sidebar-item" onclick="switchProviderTab('alerts',this)">
+            <span class="item-icon">🔔</span> Alerts
+            <span class="sidebar-badge">3</span>
+          </button>
+          <button class="sidebar-item" onclick="switchProviderTab('analytics',this)">
+            <span class="item-icon">📈</span> Analytics
+          </button>
+        </div>
+        <div class="sidebar-footer">
+          <div class="sidebar-avatar">👨‍⚕️</div>
+          <div style="flex:1;min-width:0">
+            <div class="sidebar-user-name">Dr. Wei Zhang</div>
+            <div class="sidebar-user-role">Hepatology · MGH</div>
+          </div>
+        </div>
+        <div style="padding:12px 16px;border-top:1px solid var(--gray-100)">
+          <button class="btn btn-ghost btn-full btn-sm" onclick="showPatientLogin()" style="font-size:12px;color:var(--gray-500);border-color:var(--gray-200)">👤 Switch to Patient Login</button>
+        </div>
+      </nav>
+
+      <!-- Main -->
+      <div class="provider-main">
+
+        <!-- PATIENTS TAB -->
+        <div id="ptab-patients" class="screen-fade">
+          <div class="provider-header">
+            <div>
+              <div class="provider-header-title">Patient Dashboard</div>
+              <div class="provider-header-sub">18 patients · Tuesday, March 18, 2025</div>
+            </div>
+            <button class="btn btn-primary btn-sm">+ Enroll Patient</button>
+          </div>
+          <div class="provider-content">
+            <!-- Stats -->
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-label">Total Patients</div>
+                <div class="stat-value">18</div>
+                <div class="stat-change up">↑ 2 this week</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Avg Liver Score</div>
+                <div class="stat-value">66.4</div>
+                <div class="stat-change up">↑ 3.2 vs last month</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Active Check-Ins</div>
+                <div class="stat-value">81%</div>
+                <div class="stat-change neutral">This week</div>
+              </div>
+            </div>
+
+            <!-- Table controls -->
+            <div class="table-controls">
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search patients..." style="width:100%">
+              </div>
+              <div class="filter-btns">
+                <div class="filter-pill active" onclick="toggleFilter(this)">All</div>
+                <div class="filter-pill" onclick="toggleFilter(this)">⚠️ Needs attention</div>
+                <div class="filter-pill" onclick="toggleFilter(this)">🏆 Top recovery</div>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="patients-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Last Check-In</th>
+                    <th>Liver Score</th>
+                    <th>Streak</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr onclick="viewPatient('Sarah M.','72','12','Active')">
+                    <td><div class="patient-name-cell"><div class="patient-avatar-sm" style="background:linear-gradient(135deg,#1B5E8A,#0D7A74)">S</div><div><div style="font-weight:600">Sarah M.</div><div style="font-size:12px;color:var(--gray-400)">MGH-48291</div></div></div></td>
+                    <td>Today</td>
+                    <td><span class="score-badge score-high">72</span></td>
+                    <td>12 🔥</td>
+                    <td><span class="status-dot status-active">Active</span></td>
+                    <td style="display:flex;gap:8px;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewPatient('Sarah M.','72','12','Active')">View</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Message</button></td>
+                  </tr>
+                  <tr onclick="viewPatient('John D.','58','7','Active')">
+                    <td><div class="patient-name-cell"><div class="patient-avatar-sm" style="background:linear-gradient(135deg,#0D7A74,#27AE60)">J</div><div><div style="font-weight:600">John D.</div><div style="font-size:12px;color:var(--gray-400)">MGH-39182</div></div></div></td>
+                    <td>Today</td>
+                    <td><span class="score-badge score-mid">58</span></td>
+                    <td>7 🔥</td>
+                    <td><span class="status-dot status-active">Active</span></td>
+                    <td style="display:flex;gap:8px;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewPatient('John D.','58','7','Active')">View</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Message</button></td>
+                  </tr>
+                  <tr onclick="viewPatient('Tom Lee','41','2','Low')">
+                    <td><div class="patient-name-cell"><div class="patient-avatar-sm" style="background:linear-gradient(135deg,#F39C12,#E67E22)">T</div><div><div style="font-weight:600">Tom Lee</div><div style="font-size:12px;color:var(--gray-400)">MGH-55012</div></div></div></td>
+                    <td>2 days ago</td>
+                    <td><span class="score-badge score-low">41</span></td>
+                    <td>2</td>
+                    <td><span class="status-dot status-low">Low</span></td>
+                    <td style="display:flex;gap:8px;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewPatient('Tom Lee','41','2','Low')">View</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Message</button></td>
+                  </tr>
+                  <tr onclick="viewPatient('Jane Doe','29','0','Inactive')">
+                    <td><div class="patient-name-cell"><div class="patient-avatar-sm" style="background:linear-gradient(135deg,#E74C3C,#C0392B)">J</div><div><div style="font-weight:600">Jane Doe</div><div style="font-size:12px;color:var(--gray-400)">MGH-61438</div></div></div></td>
+                    <td>5 days ago</td>
+                    <td><span class="score-badge score-low">29</span></td>
+                    <td>0</td>
+                    <td><span class="status-dot status-inactive">Inactive</span></td>
+                    <td style="display:flex;gap:8px;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewPatient('Jane Doe','29','0','Inactive')">View</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Message</button></td>
+                  </tr>
+                  <tr onclick="viewPatient('Maria G.','65','9','Active')">
+                    <td><div class="patient-name-cell"><div class="patient-avatar-sm" style="background:linear-gradient(135deg,#1B5E8A,#2E86C1)">M</div><div><div style="font-weight:600">Maria G.</div><div style="font-size:12px;color:var(--gray-400)">MGH-70293</div></div></div></td>
+                    <td>Today</td>
+                    <td><span class="score-badge score-high">65</span></td>
+                    <td>9 🔥</td>
+                    <td><span class="status-dot status-active">Active</span></td>
+                    <td style="display:flex;gap:8px;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewPatient('Maria G.','65','9','Active')">View</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Message</button></td>
+                  </tr>
+                  <tr onclick="viewPatient('Robert K.','77','21','Active')">
+                    <td><div class="patient-name-cell"><div class="patient-avatar-sm" style="background:linear-gradient(135deg,#27AE60,#1ABC9C)">R</div><div><div style="font-weight:600">Robert K.</div><div style="font-size:12px;color:var(--gray-400)">MGH-82104</div></div></div></td>
+                    <td>Today</td>
+                    <td><span class="score-badge score-high">77</span></td>
+                    <td>21 🔥</td>
+                    <td><span class="status-dot status-active">Active</span></td>
+                    <td style="display:flex;gap:8px;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewPatient('Robert K.','77','21','Active')">View</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Message</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="text-align:center;margin-top:12px;font-size:13px;color:var(--gray-400)">Showing 6 of 18 patients · <a style="color:var(--mgh-blue);cursor:pointer">Load more</a></div>
+          </div>
+        </div>
+
+        <!-- PATIENT DETAIL TAB -->
+        <div id="ptab-detail" class="screen-fade hidden">
+          <div class="provider-header">
+            <div>
+              <div class="provider-header-title" id="detail-patient-name">Patient Detail</div>
+              <div class="provider-header-sub">Full recovery profile</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="switchProviderTab('patients', document.querySelector('.sidebar-item'))">← Back to Patients</button>
+          </div>
+          <div class="provider-content">
+            <div class="detail-header-card">
+              <div class="detail-avatar" id="detail-avatar">👤</div>
+              <div>
+                <div class="detail-name" id="detail-name-display">Sarah M.</div>
+                <div class="detail-meta" id="detail-meta">MGH-48291 · Enrolled Mar 6, 2025 · Dr. Lisa Chen</div>
+              </div>
+            </div>
+            <div class="metrics-grid-4">
+              <div class="metric-card">
+                <div class="metric-val" id="det-score" style="color:var(--green)">72</div>
+                <div class="metric-label">Liver Score</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-val" id="det-streak" style="color:var(--yellow)">12🔥</div>
+                <div class="metric-label">Alcohol-Free Streak</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-val" style="color:var(--mgh-blue)">Mar 17</div>
+                <div class="metric-label">Last Check-In</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-val" style="color:var(--teal)">91%</div>
+                <div class="metric-label">Compliance Rate</div>
+              </div>
+            </div>
+
+            <!-- Chart + Responses -->
+            <div class="provider-two-col">
+              <div class="pcard">
+                <div class="pcard-title">📊 Liver Score Trend</div>
+                <svg viewBox="0 0 300 80" style="width:100%;height:80px">
+                  <defs>
+                    <linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#1B5E8A" stop-opacity="0.2"/>
+                      <stop offset="100%" stop-color="#1B5E8A" stop-opacity="0.01"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M0 65 C30 60,50 55,80 50 C110 45,140 38,170 32 C200 26,230 22,260 18 C280 15,295 13,300 12 L300 80 L0 80Z" fill="url(#cg2)"/>
+                  <path d="M0 65 C30 60,50 55,80 50 C110 45,140 38,170 32 C200 26,230 22,260 18 C280 15,295 13,300 12" fill="none" stroke="#1B5E8A" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="300" cy="12" r="4" fill="#1B5E8A" stroke="white" stroke-width="2"/>
+                </svg>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-400);margin-top:4px">
+                  <span>Mar 6 (54)</span><span>Mar 12 (63)</span><span>Mar 17 (72)</span>
+                </div>
+              </div>
+              <div class="pcard">
+                <div class="pcard-title">📋 Recent Responses (Today)</div>
+                <div class="response-row">
+                  <span class="response-q">Alcohol today?</span>
+                  <span class="response-a response-good">✅ No</span>
+                </div>
+                <div class="response-row">
+                  <span class="response-q">Energy level</span>
+                  <span class="response-a">🙂 Okay (3/5)</span>
+                </div>
+                <div class="response-row">
+                  <span class="response-q">Medications taken?</span>
+                  <span class="response-a response-good">✅ Yes</span>
+                </div>
+                <div class="response-row">
+                  <span class="response-q">Check-ins this week</span>
+                  <span class="response-a response-good">5/5 ✓</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Provider Notes -->
+            <div class="pcard">
+              <div class="pcard-title">💬 Provider Notes & Messages</div>
+              <div class="message-area">
+                <textarea class="message-box" id="provider-msg">Hi Sarah — great streak this week! Keep it up, your progress is strong. Your liver score has improved significantly since enrollment. See you at your next appointment on March 29. — Dr. Zhang</textarea>
+                <div style="display:flex;gap:10px;margin-top:10px;justify-content:flex-end">
+                  <button class="btn btn-secondary btn-sm">Save note (internal)</button>
+                  <button class="btn btn-teal btn-sm" onclick="sendMessage()">Send to patient ✉️</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALERTS TAB -->
+        <div id="ptab-alerts" class="screen-fade hidden">
+          <div class="provider-header">
+            <div>
+              <div class="provider-header-title">Alerts & Notifications</div>
+              <div class="provider-header-sub">3 alerts requiring attention</div>
+            </div>
+            <button class="btn btn-secondary btn-sm">Mark all read</button>
+          </div>
+          <div class="provider-content">
+            <div class="alert-card high">
+              <div style="flex:1">
+                <span class="alert-priority priority-high">🔴 High Priority</span>
+                <div class="alert-title">Jane Doe missed 5 consecutive check-ins</div>
+                <div style="font-size:14px;color:var(--gray-600);margin-bottom:8px">No activity since March 12. Liver score at 29/100. Immediate outreach recommended.</div>
+                <div class="alert-time">March 17, 2025 · 9:00 AM</div>
+                <div class="alert-actions">
+                  <button class="btn btn-primary btn-sm" onclick="viewPatient('Jane Doe','29','0','Inactive');switchProviderTab('detail',null)">View Patient</button>
+                  <button class="btn btn-ghost btn-sm">Call Patient</button>
+                  <button class="btn btn-secondary btn-sm">Dismiss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert-card high">
+              <div style="flex:1">
+                <span class="alert-priority priority-high">🔴 High Priority</span>
+                <div class="alert-title">Tom Lee's Liver Score dropped 15 points in 5 days</div>
+                <div style="font-size:14px;color:var(--gray-600);margin-bottom:8px">Score fell from 56 to 41. Reported alcohol use on March 14. Consider scheduling early follow-up.</div>
+                <div class="alert-time">March 16, 2025 · 4:30 PM</div>
+                <div class="alert-actions">
+                  <button class="btn btn-primary btn-sm" onclick="viewPatient('Tom Lee','41','2','Low');switchProviderTab('detail',null)">View Patient</button>
+                  <button class="btn btn-secondary btn-sm">Dismiss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert-card info">
+              <div style="flex:1">
+                <span class="alert-priority priority-info">🔵 Info</span>
+                <div class="alert-title">New patient enrolled: Maria G.</div>
+                <div style="font-size:14px;color:var(--gray-600);margin-bottom:8px">Maria G. (MGH-70293) completed first check-in. Initial liver score: 65. Enrollment date: March 9, 2025.</div>
+                <div class="alert-time">March 9, 2025 · 11:15 AM</div>
+                <div class="alert-actions">
+                  <button class="btn btn-primary btn-sm" onclick="viewPatient('Maria G.','65','9','Active');switchProviderTab('detail',null)">View Patient</button>
+                  <button class="btn btn-secondary btn-sm">Dismiss</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ANALYTICS TAB -->
+        <div id="ptab-analytics" class="screen-fade hidden">
+          <div class="provider-header">
+            <div>
+              <div class="provider-header-title">Analytics & Reports</div>
+              <div class="provider-header-sub">Program-wide insights · March 2025</div>
+            </div>
+            <button class="btn btn-teal btn-sm">⬇ Download weekly report</button>
+          </div>
+          <div class="provider-content">
+            <div class="analytics-grid">
+              <div class="stat-card">
+                <div class="stat-label">Total Active Patients</div>
+                <div class="stat-value">15</div>
+                <div class="stat-change up">↑ 2 since last week</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Avg Score Trend</div>
+                <div class="stat-value">+4.8</div>
+                <div class="stat-change up">↑ vs prev month</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Check-In Compliance</div>
+                <div class="stat-value">81%</div>
+                <div class="stat-change up">↑ 6% vs last month</div>
+              </div>
+            </div>
+
+            <div class="big-chart-card">
+              <div class="chart-header">
+                <div class="chart-title-main">Average Liver Score — All Patients</div>
+                <div class="chart-period">Mar 1 – Mar 17, 2025</div>
+              </div>
+              <svg viewBox="0 0 600 120" style="width:100%;height:120px">
+                <defs>
+                  <linearGradient id="cg3" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1B5E8A" stop-opacity="0.25"/>
+                    <stop offset="100%" stop-color="#1B5E8A" stop-opacity="0.01"/>
+                  </linearGradient>
+                </defs>
+                <path d="M0 85 C30 82,60 80,90 76 C120 72,150 68,180 64 C210 60,240 56,270 52 C300 48,330 44,360 40 C390 36,420 32,450 28 C480 24,520 20,560 16 L560 120 L0 120Z" fill="url(#cg3)"/>
+                <path d="M0 85 C30 82,60 80,90 76 C120 72,150 68,180 64 C210 60,240 56,270 52 C300 48,330 44,360 40 C390 36,420 32,450 28 C480 24,520 20,560 16" fill="none" stroke="#1B5E8A" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="0" y1="110" x2="560" y2="110" stroke="#E5E7EB" stroke-width="1"/>
+                <text x="0" y="118" fill="#9CA3AF" font-size="10" font-family="DM Sans">Mar 1</text>
+                <text x="180" y="118" fill="#9CA3AF" font-size="10" font-family="DM Sans">Mar 6</text>
+                <text x="370" y="118" fill="#9CA3AF" font-size="10" font-family="DM Sans">Mar 12</text>
+                <text x="520" y="118" fill="#9CA3AF" font-size="10" font-family="DM Sans">Mar 17</text>
+              </svg>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div class="big-chart-card" style="margin-bottom:0">
+                <div class="chart-header">
+                  <div class="chart-title-main">Weekly Check-In Rate</div>
+                </div>
+                <div style="display:flex;align-items:flex-end;gap:8px;height:80px">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                    <div style="width:100%;background:var(--mgh-blue);border-radius:4px 4px 0 0;height:55px"></div>
+                    <div style="font-size:10px;color:var(--gray-400)">W1</div>
+                  </div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                    <div style="width:100%;background:var(--mgh-blue);border-radius:4px 4px 0 0;height:64px;opacity:0.8"></div>
+                    <div style="font-size:10px;color:var(--gray-400)">W2</div>
+                  </div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                    <div style="width:100%;background:var(--teal);border-radius:4px 4px 0 0;height:70px"></div>
+                    <div style="font-size:10px;color:var(--gray-400)">W3</div>
+                  </div>
+                </div>
+              </div>
+              <div class="big-chart-card" style="margin-bottom:0">
+                <div class="chart-header">
+                  <div class="chart-title-main">Engagement Breakdown</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Active (83%)</span><span style="color:var(--green);font-weight:600">15 patients</span></div>
+                    <div style="height:8px;border-radius:4px;background:var(--gray-100)"><div style="width:83%;height:100%;border-radius:4px;background:var(--green)"></div></div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Low engagement (11%)</span><span style="color:var(--yellow);font-weight:600">2 patients</span></div>
+                    <div style="height:8px;border-radius:4px;background:var(--gray-100)"><div style="width:11%;height:100%;border-radius:4px;background:var(--yellow)"></div></div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Inactive (6%)</span><span style="color:var(--red);font-weight:600">1 patient</span></div>
+                    <div style="height:8px;border-radius:4px;background:var(--gray-100)"><div style="width:6%;height:100%;border-radius:4px;background:var(--red)"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /provider-main main -->
+    </div><!-- /provider-main flex -->
+  </div><!-- /provider-app -->
+
+</div><!-- /app -->
+
+<script>
+// ===== API CONFIG =====
+// In production, this is your Vercel deployment URL e.g. 'https://your-app.vercel.app'
+// In local dev, leave as empty string so fetch('/api/...') hits localhost
+const API_BASE = '';
+
+// In-memory session state (replaces localStorage)
+let session = {
+  patientId: null,
+  score: 72,
+  streak: 12,
+  history: []
+};
+
+// ===== API HELPERS =====
+async function apiFetch(path, options = {}) {
+  const res = await fetch(API_BASE + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `API error ${res.status}`);
+  }
+  return res.json();
+}
+
+// ===== DATA PERSISTENCE (fetch-based) =====
+async function saveCheckin(data) {
+  try {
+    const result = await apiFetch('/api/checkins', {
+      method: 'POST',
+      body: JSON.stringify({
+        patient_id: session.patientId,
+        score: data.score,
+        streak: data.streak,
+        alcohol: data.alcohol,
+        energy: data.energy,
+        medication_taken: data.med,
+        created_at: new Date().toISOString()
+      })
+    });
+    session.score = data.score;
+    session.streak = data.streak;
+    return result;
+  } catch (err) {
+    console.error('saveCheckin failed:', err);
+    // Graceful fallback: keep in-memory state so UI still updates
+    session.score = data.score;
+    session.streak = data.streak;
+  }
+}
+
+async function loadUserData() {
+  try {
+    const data = await apiFetch(`/api/checkins?patient_id=${session.patientId}`);
+    const latest = data.checkins?.[0];
+    session.score = latest?.score ?? 72;
+    session.streak = latest?.streak ?? 0;
+    session.history = data.checkins ?? [];
+    return { score: session.score, streak: session.streak, history: session.history };
+  } catch (err) {
+    console.error('loadUserData failed:', err);
+    // Fallback to current in-memory session values
+    return { score: session.score, streak: session.streak, history: [] };
+  }
+}
+
+// ===== PROVIDER CHECK-IN BANNER =====
+function toggleProviderCheckin() {
+  const body = document.getElementById('provider-checkin-body');
+  const chevron = document.getElementById('provider-chevron');
+  const isHidden = body.style.display === 'none';
+  body.style.display = isHidden ? 'block' : 'none';
+  chevron.classList.toggle('collapsed', !isHidden);
+}
+function markProviderRead() {
+  document.getElementById('provider-checkin-banner').classList.add('read');
+  document.getElementById('provider-checkin-body').style.display = 'none';
+  document.getElementById('provider-chevron').classList.add('collapsed');
+}
+
+// ===== PATIENT LOGIN =====
+async function patientLogin() {
+  const id = document.getElementById('patient-id').value.trim();
+  if (!id) { alert('Please enter your Patient ID'); return; }
+
+  // Show a subtle loading state on the button
+  const btn = document.querySelector('#screen-login .btn-primary');
+  const originalText = btn.textContent;
+  btn.textContent = 'Loading...';
+  btn.disabled = true;
+
+  try {
+    const result = await apiFetch('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({ patient_id: id, role: 'patient' })
+    });
+    session.patientId = result.patient_id || id;
+  } catch (err) {
+    // API not connected yet — still allow UI to work with defaults
+    console.warn('Login API not connected, using demo mode:', err);
+    session.patientId = id;
+  } finally {
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
+
+  document.getElementById('screen-login').classList.add('hidden');
+  document.getElementById('patient-main').classList.remove('hidden');
+  await loadPersistedData();
+}
+
+async function loadPersistedData() {
+  const d = await loadUserData();
+  document.querySelector('.score-circle-sm-inner').textContent = d.score;
+  document.querySelector('.score-value').textContent = `${d.score} / 100`;
+  document.querySelector('.streak-num').textContent = d.streak;
+  document.querySelector('.gauge-score').textContent = d.score;
+  const circumference = 2 * Math.PI * 65;
+  const offset = circumference * (1 - d.score / 100);
+  document.querySelector('.gauge-fill').style.strokeDashoffset = offset;
+}
+
+function logout() {
+  session = { patientId: null, score: 72, streak: 12, history: [] };
+  document.getElementById('patient-main').classList.add('hidden');
+  document.getElementById('screen-login').classList.remove('hidden');
+}
+
+// ===== PATIENT TABS =====
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  if (btn) btn.classList.add('active');
+}
+
+// ===== CHECK-IN LOGIC =====
+let checkinState = { alcohol: 'no', energy: 3, med: 'yes' };
+
+function setToggle(type, val) {
+  checkinState[type] = val;
+  if (type === 'alcohol') {
+    document.getElementById('alc-no').className = 'toggle-btn' + (val === 'no' ? ' active-no' : '');
+    document.getElementById('alc-yes').className = 'toggle-btn' + (val === 'yes' ? ' active-yes' : '');
+  } else {
+    document.getElementById('med-yes').className = 'toggle-btn' + (val === 'yes' ? ' active-yes-med' : '');
+    document.getElementById('med-no').className = 'toggle-btn' + (val === 'no' ? ' active-yes' : '');
+  }
+}
+
+function setEnergy(val, btn) {
+  checkinState.energy = val;
+  document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function submitCheckin() {
+  const currentScore = session.score;
+  let newScore = parseInt(currentScore);
+  if (checkinState.alcohol === 'no') newScore = Math.min(100, newScore + 2);
+  else newScore = Math.max(0, newScore - 8);
+  if (checkinState.med === 'yes') newScore = Math.min(100, newScore + 1);
+  newScore = Math.min(100, newScore + (checkinState.energy - 1));
+
+  const newStreak = checkinState.alcohol === 'no' ? parseInt(session.streak) + 1 : 0;
+  await saveCheckin({ score: newScore, streak: newStreak, ...checkinState });
+
+  document.querySelector('.score-circle-sm-inner').textContent = newScore;
+  document.querySelector('.score-value').textContent = `${newScore} / 100`;
+
+  const msg = document.getElementById('success-msg');
+  msg.classList.add('show');
+  msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ===== TIME PILLS =====
+function setPill(el) {
+  document.querySelectorAll('.time-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ===== NOTIFICATION API =====
+function requestNotifPermission(checkbox) {
+  if (checkbox.checked && 'Notification' in window) {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') {
+        new Notification('MGH Liver Health', { body: 'Daily check-in reminders are now enabled! 🌿', icon: '🫀' });
+      } else {
+        checkbox.checked = false;
+      }
+    });
+  }
+}
+
+// ===== PROVIDER FLOW =====
+function showProviderLogin() {
+  document.getElementById('patient-app').classList.add('hidden');
+  document.getElementById('provider-app').classList.remove('hidden');
+}
+
+function showPatientLogin() {
+  document.getElementById('provider-app').classList.add('hidden');
+  document.getElementById('patient-app').classList.remove('hidden');
+}
+
+function providerLogin() {
+  const email = document.getElementById('provider-email').value;
+  const isZhang = email.toLowerCase().includes('zhang');
+  // Update name in sidebar footer
+  document.querySelector('.sidebar-user-name').textContent = isZhang ? 'Dr. Wei Zhang' : 'Dr. Provider';
+  document.getElementById('pscreen-login').classList.add('hidden');
+  document.getElementById('provider-main').classList.remove('hidden');
+  document.getElementById('provider-main').style.display = 'flex';
+}
+
+// ===== PROVIDER TABS =====
+function switchProviderTab(name, btn) {
+  document.querySelectorAll('[id^="ptab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  document.getElementById('ptab-' + name).classList.remove('hidden');
+  if (btn) btn.classList.add('active');
+  else {
+    // find matching sidebar item
+    const items = document.querySelectorAll('.sidebar-item');
+    items.forEach(item => {
+      if (item.getAttribute('onclick') && item.getAttribute('onclick').includes(name)) item.classList.add('active');
+    });
+  }
+}
+
+// ===== VIEW PATIENT =====
+function viewPatient(name, score, streak, status) {
+  const scoreNum = parseInt(score);
+  const scoreColor = scoreNum >= 60 ? 'var(--green)' : scoreNum >= 40 ? 'var(--yellow)' : 'var(--red)';
+
+  document.getElementById('detail-patient-name').textContent = name;
+  document.getElementById('detail-name-display').textContent = name;
+  document.getElementById('det-score').textContent = score;
+  document.getElementById('det-score').style.color = scoreColor;
+  document.getElementById('det-streak').textContent = streak + (parseInt(streak) >= 7 ? ' 🔥' : '');
+  document.getElementById('detail-avatar').textContent = name[0];
+  document.getElementById('detail-meta').textContent = 'MGH · Hepatology · Dr. Wei Zhang';
+  document.getElementById('sidebar-detail').style.display = 'flex';
+
+  switchProviderTab('detail', null);
+  // set active on detail sidebar item
+  document.getElementById('sidebar-detail').classList.add('active');
+  document.querySelectorAll('.sidebar-item:not(#sidebar-detail)').forEach(i => i.classList.remove('active'));
+}
+
+// ===== FILTER PILLS =====
+function toggleFilter(el) {
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ===== SEND MESSAGE =====
+function sendMessage() {
+  const msg = document.getElementById('provider-msg');
+  const original = msg.value;
+  msg.value = '✅ Message sent to patient!';
+  msg.style.color = 'var(--green)';
+  setTimeout(() => { msg.value = original; msg.style.color = ''; }, 2500);
+}
+</script>
+</body>
+</html>
