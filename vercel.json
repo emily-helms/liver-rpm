@@ -1,11 +1,14 @@
 {
   "version": 2,
   "builds": [
-    { "src": "api/**/*.js", "use": "@vercel/node" },
-    { "src": "public/**", "use": "@vercel/static" }
+    { "src": "*.js", "use": "@vercel/node" },
+    { "src": "index.html", "use": "@vercel/static" }
   ],
   "routes": [
-    { "src": "/api/(.*)", "dest": "/api/$1" },
-    { "src": "/(.*)", "dest": "/public/$1" }
+    { "src": "/api/login", "dest": "/login.js" },
+    { "src": "/api/checkins", "dest": "/checkins.js" },
+    { "src": "/api/patients", "dest": "/patients.js" },
+    { "src": "/api/messages", "dest": "/messages.js" },
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
